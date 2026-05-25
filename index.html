@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Báo cáo tuần — Vùng TNT</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --orange:#ee4d2d;--orange-d:#c73a1e;--orange-l:#fff5f0;
+  --bg:#f5f6fa;--card:#fff;--text:#1a1a2e;--muted:#6b7280;
+  --border:#e5e7eb;--sidebar-w:260px;--header-h:60px;
+  --radius:12px;--shadow:0 2px 12px rgba(0,0,0,.06);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ─── HEADER ─── */
+.header{position:fixed;top:0;left:0;right:0;height:var(--header-h);background:linear-gradient(135deg,var(--orange),var(--orange-d));color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:100;box-shadow:0 4px 20px rgba(238,77,45,.25)}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-logo{width:44px;height:44px;border-radius:10px;object-fit:cover;border:2px solid rgba(255,255,255,.3)}
+.header-title h1{font-size:18px;font-weight:800;letter-spacing:.3px}
+.header-title small{font-size:11px;opacity:.85;font-weight:400}
+.header-actions{display:flex;gap:10px}
+.btn{padding:8px 16px;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .2s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.btn-white{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.btn-white:hover{background:rgba(255,255,255,.35)}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-success{background:#16a34a;color:#fff}
+.btn-outline{background:var(--card);color:var(--text);border:1px solid var(--border)}
+
+/* ─── SIDEBAR ─── */
+.sidebar{position:fixed;top:var(--header-h);left:0;width:var(--sidebar-w);height:calc(100vh - var(--header-h));background:var(--card);border-right:1px solid var(--border);overflow-y:auto;z-index:90;padding:16px 0}
+.sidebar-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:12px 20px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:13px;font-weight:600;color:#4b5563;cursor:pointer;transition:all .15s;border-left:3px solid transparent;text-decoration:none}
+.nav-item:hover{background:var(--orange-l);color:var(--orange)}
+.nav-item.active{background:var(--orange-l);color:var(--orange);border-left-color:var(--orange);font-weight:700}
+.nav-icon{font-size:18px;width:24px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--orange);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px}
+
+/* ─── MAIN ─── */
+.main{margin-left:var(--sidebar-w);margin-top:var(--header-h);padding:24px;min-height:calc(100vh - var(--header-h))}
+.section{display:none;animation:fadeUp .3s ease}
+.section.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ─── CARDS ─── */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:20px;overflow:hidden}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card-body{padding:20px}
+
+/* ─── KPI ROW ─── */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.kpi-card{background:var(--card);border-radius:var(--radius);padding:18px 20px;border:1px solid var(--border);box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-card.orange::before{background:var(--orange)}
+.kpi-card.blue::before{background:#3b82f6}
+.kpi-card.green::before{background:#16a34a}
+.kpi-card.purple::before{background:#8b5cf6}
+.kpi-card.red::before{background:#dc2626}
+.kpi-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.kpi-value{font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1.2}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:4px}
+.kpi-up{color:#16a34a}
+.kpi-down{color:#dc2626}
+
+/* ─── CHART ─── */
+.chart-wrap{position:relative;height:320px;margin:8px 0}
+.chart-wrap canvas{width:100%!important;height:100%!important}
+
+/* ─── TABLE ─── */
+.data-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+.data-table th{background:#f8f9fc;color:#4b5563;font-weight:700;padding:10px 12px;text-align:left;border-bottom:2px solid var(--border);position:sticky;top:0;z-index:2;white-space:nowrap}
+.data-table td{padding:8px 12px;border-bottom:1px solid #f3f4f6;font-variant-numeric:tabular-nums}
+.data-table tr:hover td{background:#fafbfe}
+.data-table .num{text-align:right;font-weight:600}
+.data-table .highlight{background:var(--orange-l);font-weight:700;color:var(--orange)}
+.scroll-x{overflow-x:auto;max-height:420px;overflow-y:auto}
+
+/* ─── ANALYSIS BOX ─── */
+.analysis{background:linear-gradient(135deg,#eff6ff,#f0fdf4);border:1px solid #bfdbfe;border-radius:var(--radius);padding:20px;margin-top:20px}
+.analysis h4{font-size:14px;font-weight:700;color:#1e40af;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.analysis ul{padding-left:20px;font-size:13px;line-height:1.8;color:#374151}
+.analysis li::marker{color:#3b82f6}
+.analysis .action{background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:12px 16px;margin-top:12px;font-size:12px;color:#92400e}
+.analysis .action b{display:block;margin-bottom:4px}
+
+/* ─── LOADING / EMPTY ─── */
+.loading{text-align:center;padding:60px 20px;color:var(--muted)}
+.loading .spinner{display:inline-block;width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .8s linear infinite;margin-bottom:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:60px;color:var(--muted)}
+.empty-state .icon{font-size:48px;margin-bottom:12px;opacity:.5}
+
+/* ─── MODAL ─── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:16px;width:min(560px,94vw);max-height:90vh;overflow-y:auto;box-shadow:0 25px 70px rgba(0,0,0,.25)}
+.modal-head{padding:20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-size:16px;font-weight:700}
+.modal-close{width:32px;height:32px;border-radius:50%;border:none;background:#f3f4f6;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.modal-body{padding:20px}
+.modal-body textarea{width:100%;min-height:200px;border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;font-family:inherit;resize:vertical}
+.modal-foot{padding:16px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+
+/* ─── CONFIG PANEL ─── */
+.config-bar{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px}
+.config-bar input{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:400px;max-width:100%}
+.config-bar .status{font-weight:700}
+.config-bar .status.ok{color:#16a34a}
+.config-bar .status.err{color:#dc2626}
+
+/* ─── WEEK SELECTOR ─── */
+.week-selector{display:flex;align-items:center;gap:8px;font-size:13px}
+.week-selector select{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-weight:600}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:900px){
+  .sidebar{display:none}
+  .main{margin-left:0}
+}
+@media print{
+  .header,.sidebar,.config-bar,.header-actions,.btn{display:none!important}
+  .main{margin:0;padding:10px}
+  .section{display:block!important;page-break-after:always}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header class="header">
+  <div class="header-left">
+    <img class="header-logo" id="logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect fill='%23fff' rx='8' width='44' height='44'/%3E%3Ctext x='22' y='30' text-anchor='middle' font-size='20' font-weight='800' fill='%23ee4d2d'%3ETNT%3C/text%3E%3C/svg%3E" alt="Logo">
+    <div class="header-title">
+      <h1>BÁO CÁO TUẦN — VÙNG TNT</h1>
+      <small id="report-period">Tuần 21 (18–24/05/2026)</small>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-white" onclick="refreshData()">🔄 Cập nhật</button>
+    <button class="btn btn-white" onclick="openTelegramModal()">📨 Gửi Telegram</button>
+    <button class="btn btn-white" onclick="window.print()">🖨️ In</button>
+  </div>
+</header>
+
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<nav class="sidebar">
+  <div class="sidebar-label">Menu báo cáo</div>
+  <a class="nav-item active" data-section="overview" onclick="switchSection('overview')">
+    <span class="nav-icon">📊</span> Chỉ số tổng quan
+  </a>
+  <a class="nav-item" data-section="backlog" onclick="switchSection('backlog')">
+    <span class="nav-icon">📦</span> Backlog
+    <span class="nav-badge" id="badge-backlog">—</span>
+  </a>
+  <a class="nav-item" data-section="aging" onclick="switchSection('aging')">
+    <span class="nav-icon">⏰</span> Aging
+    <span class="nav-badge" id="badge-aging">—</span>
+  </a>
+  <a class="nav-item" data-section="trahang" onclick="switchSection('trahang')">
+    <span class="nav-icon">↩️</span> Trả Hàng
+    <span class="nav-badge" id="badge-trahang">—</span>
+  </a>
+  <a class="nav-item" data-section="qrcod" onclick="switchSection('qrcod')">
+    <span class="nav-icon">💰</span> QR COD
+    <span class="nav-badge" id="badge-qrcod">—</span>
+  </a>
+
+  <div class="sidebar-label" style="margin-top:24px">Cài đặt</div>
+  <a class="nav-item" onclick="openConfigModal()">
+    <span class="nav-icon">⚙️</span> Cấu hình API
+  </a>
+  <a class="nav-item" onclick="exportReport()">
+    <span class="nav-icon">📤</span> Xuất báo cáo
+  </a>
+</nav>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<div class="main">
+
+  <!-- Config bar -->
+  <div class="config-bar" id="config-bar">
+    <span>⚙️ <b>GAS API URL:</b></span>
+    <input type="text" id="gas-url" placeholder="Dán URL GAS Web App (doGet) vào đây..." value="">
+    <button class="btn btn-outline" onclick="saveConfig()">💾 Lưu</button>
+    <button class="btn btn-primary" onclick="refreshData()">🔄 Tải dữ liệu</button>
+    <span class="status" id="api-status">⏳ Chưa kết nối</span>
+  </div>
+
+  <!-- ═══ SECTION: TỔNG QUAN ═══ -->
+  <div class="section active" id="sec-overview">
+    <div class="kpi-row" id="kpi-overview">
+      <div class="kpi-card orange"><div class="kpi-label">Backlog</div><div class="kpi-value" id="kpi-backlog">—</div><div class="kpi-sub" id="kpi-backlog-sub">Đang tải...</div></div>
+      <div class="kpi-card blue"><div class="kpi-label">Aging</div><div class="kpi-value" id="kpi-aging">—</div><div class="kpi-sub" id="kpi-aging-sub">Đang tải...</div></div>
+      <div class="kpi-card green"><div class="kpi-label">Trả Hàng</div><div class="kpi-value" id="kpi-trahang">—</div><div class="kpi-sub" id="kpi-trahang-sub">Đang tải...</div></div>
+      <div class="kpi-card purple"><div class="kpi-label">QR COD</div><div class="kpi-value" id="kpi-qrcod">—</div><div class="kpi-sub" id="kpi-qrcod-sub">Đang tải...</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>📈 Xu hướng tổng hợp qua các ngày</h3></div>
+      <div class="card-body">
+        <div class="chart-wrap"><canvas id="chart-overview"></canvas></div>
+      </div>
+    </div>
+
+    <div class="analysis" id="analysis-overview">
+      <h4>📝 Nhận xét tổng quan</h4>
+      <ul id="analysis-overview-list"><li>Đang tải dữ liệu...</li></ul>
+    </div>
+  </div>
+
+  <!-- ═══ SECTION: BACKLOG ═══ -->
+  <div class="section" id="sec-backlog">
+    <h2 style="margin-bottom:20px;font-size:20px">📦 Backlog — Luân chuyển</h2>
+    <div class="card">
+      <div class="card-header"><h3>📈 Biểu đồ tổng quan Backlog</h3></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="chart-backlog"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>👤 Backlog theo AM</h3></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="chart-backlog-am"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>🏢 Backlog theo Bưu cục</h3></div>
+      <div class="card-body"><div class="scroll-x"><table class="data-table" id="table-backlog-bc"></table></div></div>
+    </div>
+    <div class="analysis" id="analysis-backlog">
+      <h4>📝 Nhận xét & Đề xuất — Backlog</h4>
+      <ul id="analysis-backlog-list"><li>Đang phân tích...</li></ul>
+      <div class="action" id="action-backlog"></div>
+    </div>
+  </div>
+
+  <!-- ═══ SECTION: AGING ═══ -->
+  <div class="section" id="sec-aging">
+    <h2 style="margin-bottom:20px;font-size:20px">⏰ Aging</h2>
+    <div class="card">
+      <div class="card-header"><h3>📈 Biểu đồ tổng quan Aging</h3></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="chart-aging"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>👤 Aging theo AM</h3></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="chart-aging-am"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>🏢 Aging theo Bưu cục</h3></div>
+      <div class="card-body"><div class="scroll-x"><table class="data-table" id="table-aging-bc"></table></div></div>
+    </div>
+    <div class="analysis" id="analysis-aging">
+      <h4>📝 Nhận xét & Đề xuất — Aging</h4>
+      <ul id="analysis-aging-list"><li>Đang phân tích...</li></ul>
+      <div class="action" id="action-aging"></div>
+    </div>
+  </div>
+
+  <!-- ═══ SECTION: TRẢ HÀNG ═══ -->
+  <div class="section" id="sec-trahang">
+    <h2 style="margin-bottom:20px;font-size:20px">↩️ Trả Hàng</h2>
+    <div class="card">
+      <div class="card-header"><h3>📈 Biểu đồ Trả hàng tổng hợp</h3></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="chart-trahang"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>👤 Trả hàng theo AM</h3></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="chart-trahang-am"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>🏢 Trả hàng theo Bưu cục</h3></div>
+      <div class="card-body"><div class="scroll-x"><table class="data-table" id="table-trahang-bc"></table></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>📊 Chi tiết: Trả SME COD & Trả TTS</h3></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="chart-trahang-detail"></canvas></div></div>
+    </div>
+    <div class="analysis" id="analysis-trahang">
+      <h4>📝 Nhận xét & Đề xuất — Trả hàng</h4>
+      <ul id="analysis-trahang-list"><li>Đang phân tích...</li></ul>
+      <div class="action" id="action-trahang"></div>
+    </div>
+  </div>
+
+  <!-- ═══ SECTION: QR COD ═══ -->
+  <div class="section" id="sec-qrcod">
+    <h2 style="margin-bottom:20px;font-size:20px">💰 QR COD</h2>
+    <div class="card">
+      <div class="card-header"><h3>📈 Biểu đồ tổng quan QR COD</h3></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="chart-qrcod"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>👤 QR COD theo AM</h3></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="chart-qrcod-am"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>🏢 QR COD theo Bưu cục</h3></div>
+      <div class="card-body"><div class="scroll-x"><table class="data-table" id="table-qrcod-bc"></table></div></div>
+    </div>
+    <div class="analysis" id="analysis-qrcod">
+      <h4>📝 Nhận xét & Đề xuất — QR COD</h4>
+      <ul id="analysis-qrcod-list"><li>Đang phân tích...</li></ul>
+      <div class="action" id="action-qrcod"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════ TELEGRAM MODAL ═══════════════ -->
+<div class="modal-overlay" id="telegram-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>📨 Gửi báo cáo qua Telegram</h3>
+      <button class="modal-close" onclick="closeTelegramModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Nội dung sẽ được gửi tới nhóm Telegram:</p>
+      <textarea id="telegram-text"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeTelegramModal()">Hủy</button>
+      <button class="btn btn-success" onclick="sendTelegram()" id="btn-send-tg">📨 Gửi ngay</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CONFIG MODAL ═══════════════ -->
+<div class="modal-overlay" id="config-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>⚙️ Cấu hình báo cáo</h3>
+      <button class="modal-close" onclick="document.getElementById('config-modal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:16px">
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px">GAS Web App URL</label>
+        <input type="text" id="cfg-gas-url" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <div style="margin-bottom:16px">
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px">Telegram Bot Token</label>
+        <input type="text" id="cfg-tg-token" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px" placeholder="123456:ABC...">
+      </div>
+      <div style="margin-bottom:16px">
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px">Telegram Chat ID</label>
+        <input type="text" id="cfg-tg-chat" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px" placeholder="-100xxxxxxxxx">
+      </div>
+      <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:12px;font-size:12px;color:#92400e">
+        <b>Hướng dẫn:</b><br>
+        1. Copy file <code>GAS-BaoCaoW-API.gs</code> vào Google Apps Script<br>
+        2. Deploy → New deployment → Web app → Execute as Me, Anyone can access<br>
+        3. Copy URL và dán vào ô GAS Web App URL<br>
+        4. Bấm "Lưu & Tải dữ liệu"
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="document.getElementById('config-modal').classList.remove('show')">Đóng</button>
+      <button class="btn btn-primary" onclick="saveFullConfig()">💾 Lưu & Tải dữ liệu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  CONFIGURATION
+// ═══════════════════════════════════════════════════════════
+const DEFAULT_CONFIG = {
+  GAS_URL: '',
+  TG_BOT_TOKEN: '1128721390:AAEH8MEDSziTDnrs91oS5YdMrhAgNcyG9Vo',
+  TG_CHAT_ID: '-1002129965766',
+};
+
+function getConfig() {
+  try {
+    const saved = localStorage.getItem('baocaow_config');
+    return saved ? { ...DEFAULT_CONFIG, ...JSON.parse(saved) } : { ...DEFAULT_CONFIG };
+  } catch { return { ...DEFAULT_CONFIG }; }
+}
+
+function setConfig(cfg) {
+  localStorage.setItem('baocaow_config', JSON.stringify(cfg));
+}
+
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let rawData = null;
+const charts = {};
+const COLORS = ['#ee4d2d','#3b82f6','#16a34a','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316','#6366f1'];
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  const cfg = getConfig();
+  document.getElementById('gas-url').value = cfg.GAS_URL || '';
+  if (cfg.GAS_URL) refreshData();
+});
+
+// ═══════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function switchSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item[data-section]').forEach(n => n.classList.remove('active'));
+  const sec = document.getElementById('sec-' + name);
+  const nav = document.querySelector('.nav-item[data-section="' + name + '"]');
+  if (sec) sec.classList.add('active');
+  if (nav) nav.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CONFIG SAVE
+// ═══════════════════════════════════════════════════════════
+function saveConfig() {
+  const cfg = getConfig();
+  cfg.GAS_URL = document.getElementById('gas-url').value.trim();
+  setConfig(cfg);
+  if (cfg.GAS_URL) refreshData();
+}
+
+function openConfigModal() {
+  const cfg = getConfig();
+  document.getElementById('cfg-gas-url').value = cfg.GAS_URL || '';
+  document.getElementById('cfg-tg-token').value = cfg.TG_BOT_TOKEN || '';
+  document.getElementById('cfg-tg-chat').value = cfg.TG_CHAT_ID || '';
+  document.getElementById('config-modal').classList.add('show');
+}
+
+function saveFullConfig() {
+  const cfg = {
+    GAS_URL: document.getElementById('cfg-gas-url').value.trim(),
+    TG_BOT_TOKEN: document.getElementById('cfg-tg-token').value.trim(),
+    TG_CHAT_ID: document.getElementById('cfg-tg-chat').value.trim(),
+  };
+  setConfig(cfg);
+  document.getElementById('gas-url').value = cfg.GAS_URL;
+  document.getElementById('config-modal').classList.remove('show');
+  if (cfg.GAS_URL) refreshData();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DATA FETCH
+// ═══════════════════════════════════════════════════════════
+async function refreshData() {
+  const cfg = getConfig();
+  const url = cfg.GAS_URL;
+  if (!url) {
+    setStatus('❌ Chưa có GAS URL — vui lòng cấu hình', 'err');
+    return;
+  }
+
+  setStatus('⏳ Đang tải dữ liệu...', '');
+  try {
+    const res = await fetch(url + '?action=all');
+    rawData = await res.json();
+
+    if (rawData.error) {
+      setStatus('❌ ' + rawData.error, 'err');
+      return;
+    }
+
+    setStatus('✅ Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN'), 'ok');
+    renderAll();
+  } catch (err) {
+    setStatus('❌ Lỗi kết nối: ' + err.message, 'err');
+  }
+}
+
+function setStatus(text, type) {
+  const el = document.getElementById('api-status');
+  el.textContent = text;
+  el.className = 'status' + (type === 'ok' ? ' ok' : type === 'err' ? ' err' : '');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DATA PROCESSING HELPERS
+// ═══════════════════════════════════════════════════════════
+function parseSheetData(sheetObj) {
+  if (!sheetObj || sheetObj.error || !sheetObj.headers) return null;
+  const headers = sheetObj.headers;
+  return sheetObj.rows.map(row => {
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = row[i] != null ? row[i] : ''; });
+    return obj;
+  });
+}
+
+function findColumn(headers, patterns) {
+  if (!headers) return -1;
+  for (const pat of patterns) {
+    const idx = headers.findIndex(h => {
+      const hl = String(h).toLowerCase().trim();
+      if (typeof pat === 'string') return hl.includes(pat.toLowerCase());
+      return pat.test(hl);
+    });
+    if (idx >= 0) return idx;
+  }
+  return -1;
+}
+
+function extractDayFromDate(val) {
+  const s = String(val).trim();
+  const m1 = s.match(/^(\d{1,2})[\/\-](\d{1,2})/);
+  if (m1) return parseInt(m1[1]);
+  const m2 = s.match(/(\d{1,2})$/);
+  if (m2) return parseInt(m2[1]);
+  const n = parseInt(s);
+  return isNaN(n) ? null : n;
+}
+
+function aggregateByField(data, fieldName, valueField) {
+  const map = {};
+  data.forEach(row => {
+    const key = String(row[fieldName] || '').trim();
+    if (!key) return;
+    const val = parseFloat(row[valueField]) || 0;
+    map[key] = (map[key] || 0) + val;
+  });
+  return map;
+}
+
+function aggregateByFieldAndDay(data, fieldName, dayField, valueField) {
+  const result = {};
+  data.forEach(row => {
+    const key = String(row[fieldName] || '').trim();
+    const day = extractDayFromDate(row[dayField]);
+    if (!key || day == null) return;
+    if (!result[key]) result[key] = {};
+    const val = parseFloat(row[valueField]) || 0;
+    result[key][day] = (result[key][day] || 0) + val;
+  });
+  return result;
+}
+
+function getDailyTotals(data, dayField, valueField) {
+  const map = {};
+  data.forEach(row => {
+    const day = extractDayFromDate(row[dayField]);
+    if (day == null) return;
+    const val = parseFloat(row[valueField]) || 0;
+    map[day] = (map[day] || 0) + val;
+  });
+  return map;
+}
+
+function guessKeyColumns(headers) {
+  const dateCol = findColumn(headers, [/ngày|date|ngay/i, /^a$/i]);
+  const amCol = findColumn(headers, [/\bam\b/i, /account\s*manager/i, /quản\s*lý/i]);
+  const bcCol = findColumn(headers, [/bưu\s*cục|buu\s*cuc|bc|hub|station|kho/i]);
+  let valueCol = findColumn(headers, [/tổng|total|sum|sl|số\s*lượng|so\s*luong|giá\s*trị|value/i]);
+  if (valueCol < 0) {
+    for (let i = 0; i < headers.length; i++) {
+      if (i !== dateCol && i !== amCol && i !== bcCol) {
+        valueCol = i;
+        break;
+      }
+    }
+  }
+  return {
+    date: dateCol >= 0 ? headers[dateCol] : null,
+    am: amCol >= 0 ? headers[amCol] : null,
+    bc: bcCol >= 0 ? headers[bcCol] : null,
+    value: valueCol >= 0 ? headers[valueCol] : null,
+  };
+}
+
+function numFmt(n) {
+  return n == null || isNaN(n) ? '—' : Number(n).toLocaleString('vi-VN');
+}
+
+function pctChange(curr, prev) {
+  if (!prev) return null;
+  return ((curr - prev) / Math.abs(prev)) * 100;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER ALL
+// ═══════════════════════════════════════════════════════════
+function renderAll() {
+  if (!rawData) return;
+  renderOverview();
+  renderSection('backlog', rawData.backlog, 'chart-backlog', 'chart-backlog-am', 'table-backlog-bc', 'analysis-backlog-list', 'action-backlog', 'badge-backlog');
+  renderSection('aging', rawData.aging, 'chart-aging', 'chart-aging-am', 'table-aging-bc', 'analysis-aging-list', 'action-aging', 'badge-aging');
+  renderTraHang();
+  renderSection('qrcod', rawData.qrCod, 'chart-qrcod', 'chart-qrcod-am', 'table-qrcod-bc', 'analysis-qrcod-list', 'action-qrcod', 'badge-qrcod');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  OVERVIEW
+// ═══════════════════════════════════════════════════════════
+function renderOverview() {
+  const sections = [
+    { key: 'backlog', data: rawData.backlog, el: 'kpi-backlog', sub: 'kpi-backlog-sub' },
+    { key: 'aging', data: rawData.aging, el: 'kpi-aging', sub: 'kpi-aging-sub' },
+    { key: 'qrcod', data: rawData.qrCod, el: 'kpi-qrcod', sub: 'kpi-qrcod-sub' },
+  ];
+
+  const overviewDays = {};
+  const overviewLabels = [];
+
+  sections.forEach(s => {
+    if (!s.data || s.data.error) {
+      document.getElementById(s.el).textContent = 'N/A';
+      document.getElementById(s.sub).textContent = s.data?.error || 'Không có dữ liệu';
+      return;
+    }
+    const parsed = parseSheetData(s.data);
+    if (!parsed || !parsed.length) {
+      document.getElementById(s.el).textContent = '0';
+      document.getElementById(s.sub).textContent = 'Không có dữ liệu';
+      return;
+    }
+    const cols = guessKeyColumns(s.data.headers);
+    if (cols.value) {
+      const lastRow = parsed[parsed.length - 1];
+      const lastVal = parseFloat(lastRow[cols.value]) || 0;
+      document.getElementById(s.el).textContent = numFmt(lastVal);
+
+      if (parsed.length >= 2) {
+        const prevVal = parseFloat(parsed[parsed.length - 2][cols.value]) || 0;
+        const chg = pctChange(lastVal, prevVal);
+        if (chg != null) {
+          const cls = chg <= 0 ? 'kpi-up' : 'kpi-down';
+          document.getElementById(s.sub).innerHTML =
+            '<span class="' + cls + '">' + (chg > 0 ? '▲' : '▼') + ' ' + Math.abs(chg).toFixed(1) + '%</span> so với ngày trước';
+        }
+      }
+
+      if (cols.date) {
+        const daily = getDailyTotals(parsed, cols.date, cols.value);
+        overviewDays[s.key] = daily;
+        Object.keys(daily).forEach(d => { if (!overviewLabels.includes(d)) overviewLabels.push(d); });
+      }
+    }
+  });
+
+  // Trả hàng KPI
+  if (rawData.traHang) {
+    const totalSheet = rawData.traHang['Trả total'];
+    if (totalSheet && !totalSheet.error) {
+      const parsed = parseSheetData(totalSheet);
+      if (parsed && parsed.length) {
+        const cols = guessKeyColumns(totalSheet.headers);
+        if (cols.value) {
+          const lastVal = parseFloat(parsed[parsed.length - 1][cols.value]) || 0;
+          document.getElementById('kpi-trahang').textContent = numFmt(lastVal);
+          if (parsed.length >= 2) {
+            const prevVal = parseFloat(parsed[parsed.length - 2][cols.value]) || 0;
+            const chg = pctChange(lastVal, prevVal);
+            if (chg != null) {
+              const cls = chg <= 0 ? 'kpi-up' : 'kpi-down';
+              document.getElementById('kpi-trahang-sub').innerHTML =
+                '<span class="' + cls + '">' + (chg > 0 ? '▲' : '▼') + ' ' + Math.abs(chg).toFixed(1) + '%</span> so với ngày trước';
+            }
+          }
+          if (cols.date) {
+            overviewDays.trahang = getDailyTotals(parsed, cols.date, cols.value);
+            Object.keys(overviewDays.trahang).forEach(d => { if (!overviewLabels.includes(d)) overviewLabels.push(d); });
+          }
+        }
+      }
+    }
+  }
+
+  // Overview chart
+  overviewLabels.sort((a, b) => a - b);
+  const labels = overviewLabels.map(d => 'Ngày ' + d);
+  const datasets = [];
+  const mapping = [
+    { key: 'backlog', label: 'Backlog', color: '#ee4d2d' },
+    { key: 'aging', label: 'Aging', color: '#3b82f6' },
+    { key: 'trahang', label: 'Trả Hàng', color: '#16a34a' },
+    { key: 'qrcod', label: 'QR COD', color: '#8b5cf6' },
+  ];
+  mapping.forEach(m => {
+    if (overviewDays[m.key]) {
+      datasets.push({
+        label: m.label,
+        data: overviewLabels.map(d => overviewDays[m.key][d] || 0),
+        borderColor: m.color,
+        backgroundColor: m.color + '20',
+        tension: .4,
+        fill: true,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      });
+    }
+  });
+
+  createLineChart('chart-overview', labels, datasets);
+
+  // Analysis
+  const analysisList = document.getElementById('analysis-overview-list');
+  const items = [];
+  mapping.forEach(m => {
+    const d = overviewDays[m.key];
+    if (!d) return;
+    const vals = overviewLabels.map(k => d[k] || 0);
+    if (!vals.length) return;
+    const last = vals[vals.length - 1];
+    const first = vals[0];
+    const trend = last > first ? 'tăng' : last < first ? 'giảm' : 'ổn định';
+    items.push('<b>' + m.label + '</b>: Xu hướng <b>' + trend + '</b> trong tuần (' + numFmt(first) + ' → ' + numFmt(last) + ')');
+  });
+  if (items.length) {
+    analysisList.innerHTML = items.map(i => '<li>' + i + '</li>').join('');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER GENERIC SECTION
+// ═══════════════════════════════════════════════════════════
+function renderSection(sectionKey, sheetData, chartId, chartAmId, tableBcId, analysisListId, actionId, badgeId) {
+  if (!sheetData || sheetData.error) {
+    document.getElementById(badgeId).textContent = '!';
+    return;
+  }
+
+  const parsed = parseSheetData(sheetData);
+  if (!parsed || !parsed.length) {
+    document.getElementById(badgeId).textContent = '0';
+    return;
+  }
+
+  const cols = guessKeyColumns(sheetData.headers);
+  const dayField = cols.date || sheetData.headers[0];
+  const valueHeaders = sheetData.headers.filter(h =>
+    h !== dayField && h !== cols.am && h !== cols.bc
+  );
+  const valueField = cols.value || valueHeaders[0] || sheetData.headers[1];
+
+  // Badge
+  const lastVal = parseFloat(parsed[parsed.length - 1][valueField]) || 0;
+  document.getElementById(badgeId).textContent = numFmt(lastVal);
+
+  // Main chart — daily trend
+  const dailyTotals = getDailyTotals(parsed, dayField, valueField);
+  const days = Object.keys(dailyTotals).sort((a, b) => a - b);
+  const dayLabels = days.map(d => 'Ngày ' + d);
+  const dayValues = days.map(d => dailyTotals[d]);
+
+  createBarChart(chartId, dayLabels, [{
+    label: sectionKey.toUpperCase(),
+    data: dayValues,
+    backgroundColor: COLORS[0] + '80',
+    borderColor: COLORS[0],
+    borderWidth: 2,
+    borderRadius: 6,
+  }]);
+
+  // AM chart
+  if (cols.am) {
+    const amByDay = aggregateByFieldAndDay(parsed, cols.am, dayField, valueField);
+    const amNames = Object.keys(amByDay).slice(0, 10);
+    const amDatasets = amNames.map((name, i) => ({
+      label: name,
+      data: days.map(d => amByDay[name][d] || 0),
+      backgroundColor: COLORS[i % COLORS.length] + '80',
+      borderColor: COLORS[i % COLORS.length],
+      borderWidth: 1,
+      borderRadius: 4,
+    }));
+    createStackedBarChart(chartAmId, dayLabels, amDatasets);
+  } else {
+    renderNoData(chartAmId, 'Không tìm thấy cột AM trong dữ liệu');
+  }
+
+  // Bưu cục table
+  if (cols.bc) {
+    const bcByDay = aggregateByFieldAndDay(parsed, cols.bc, dayField, valueField);
+    renderPivotTable(tableBcId, bcByDay, days, 'Bưu cục');
+  } else {
+    renderRawTable(tableBcId, sheetData);
+  }
+
+  // Analysis
+  const analysisList = document.getElementById(analysisListId);
+  const actionDiv = document.getElementById(actionId);
+  const items = generateAnalysis(parsed, cols, dayField, valueField, days, sectionKey);
+  analysisList.innerHTML = items.map(i => '<li>' + i + '</li>').join('');
+
+  const lastDayVal = dayValues[dayValues.length - 1] || 0;
+  const prevDayVal = dayValues.length >= 2 ? dayValues[dayValues.length - 2] : 0;
+  const trend = lastDayVal > prevDayVal ? 'TĂNG' : lastDayVal < prevDayVal ? 'GIẢM' : 'ỔN ĐỊNH';
+  actionDiv.innerHTML = '<b>🎯 Hành động đề xuất:</b>' +
+    (trend === 'TĂNG' ?
+      ' Xu hướng tăng — cần review quy trình, phân bổ nguồn lực để kiểm soát.' :
+      trend === 'GIẢM' ?
+      ' Xu hướng giảm tích cực — duy trì và phát huy, tập trung vào các bưu cục còn cao.' :
+      ' Xu hướng ổn định — tiếp tục giám sát, tìm giải pháp cải thiện.');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TRẢ HÀNG (3 sub-sheets)
+// ═══════════════════════════════════════════════════════════
+function renderTraHang() {
+  if (!rawData.traHang) {
+    document.getElementById('badge-trahang').textContent = '!';
+    return;
+  }
+
+  const totalSheet = rawData.traHang['Trả total'];
+  if (totalSheet && !totalSheet.error) {
+    renderSection('trahang', totalSheet, 'chart-trahang', 'chart-trahang-am', 'table-trahang-bc', 'analysis-trahang-list', 'action-trahang', 'badge-trahang');
+  }
+
+  // Detail chart: SME COD + TTS
+  const smeSheet = rawData.traHang['Trả SME COD'];
+  const ttsSheet = rawData.traHang['Trả TTS'];
+  const detailDatasets = [];
+  let detailLabels = [];
+
+  [{ sheet: smeSheet, label: 'SME COD', color: '#f59e0b' },
+   { sheet: ttsSheet, label: 'TTS', color: '#8b5cf6' }].forEach(item => {
+    if (!item.sheet || item.sheet.error) return;
+    const parsed = parseSheetData(item.sheet);
+    if (!parsed || !parsed.length) return;
+    const cols = guessKeyColumns(item.sheet.headers);
+    const dayField = cols.date || item.sheet.headers[0];
+    const valueField = cols.value || item.sheet.headers[1];
+    const daily = getDailyTotals(parsed, dayField, valueField);
+    const days = Object.keys(daily).sort((a, b) => a - b);
+    if (days.length > detailLabels.length) detailLabels = days;
+    detailDatasets.push({
+      label: item.label,
+      data: days.map(d => daily[d]),
+      borderColor: item.color,
+      backgroundColor: item.color + '30',
+      tension: .4,
+      fill: true,
+      pointRadius: 4,
+    });
+  });
+
+  if (detailDatasets.length) {
+    createLineChart('chart-trahang-detail', detailLabels.map(d => 'Ngày ' + d), detailDatasets);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CHART FACTORIES
+// ═══════════════════════════════════════════════════════════
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function createLineChart(canvasId, labels, datasets) {
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  charts[canvasId] = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 11, weight: '600' }, usePointStyle: true, padding: 16 } },
+        tooltip: { backgroundColor: '#1e293b', titleFont: { size: 12 }, bodyFont: { size: 11 }, padding: 12, cornerRadius: 8,
+          callbacks: { label: ctx => ctx.dataset.label + ': ' + numFmt(ctx.parsed.y) }
+        },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { beginAtZero: true, grid: { color: '#f3f4f6' }, ticks: { font: { size: 11 }, callback: v => numFmt(v) } },
+      },
+    },
+  });
+}
+
+function createBarChart(canvasId, labels, datasets) {
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  charts[canvasId] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: datasets.length > 1, position: 'top', labels: { font: { size: 11, weight: '600' }, usePointStyle: true } },
+        tooltip: { backgroundColor: '#1e293b', padding: 12, cornerRadius: 8,
+          callbacks: { label: ctx => ctx.dataset.label + ': ' + numFmt(ctx.parsed.y) }
+        },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { beginAtZero: true, grid: { color: '#f3f4f6' }, ticks: { font: { size: 11 }, callback: v => numFmt(v) } },
+      },
+    },
+  });
+}
+
+function createStackedBarChart(canvasId, labels, datasets) {
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  charts[canvasId] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 10, weight: '600' }, usePointStyle: true, padding: 10 } },
+        tooltip: { backgroundColor: '#1e293b', padding: 12, cornerRadius: 8,
+          callbacks: { label: ctx => ctx.dataset.label + ': ' + numFmt(ctx.parsed.y) }
+        },
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { stacked: true, beginAtZero: true, grid: { color: '#f3f4f6' }, ticks: { font: { size: 11 }, callback: v => numFmt(v) } },
+      },
+    },
+  });
+}
+
+function renderNoData(canvasId, msg) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const parent = canvas.parentElement;
+  parent.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>' + msg + '</p></div>';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TABLE RENDERERS
+// ═══════════════════════════════════════════════════════════
+function renderPivotTable(tableId, data, days, rowLabel) {
+  const el = document.getElementById(tableId);
+  if (!el) return;
+  const names = Object.keys(data).sort((a, b) => {
+    const sumA = days.reduce((s, d) => s + (data[a][d] || 0), 0);
+    const sumB = days.reduce((s, d) => s + (data[b][d] || 0), 0);
+    return sumB - sumA;
+  });
+
+  let html = '<thead><tr><th>' + rowLabel + '</th>';
+  days.forEach(d => { html += '<th class="num">Ngày ' + d + '</th>'; });
+  html += '<th class="num" style="background:#fff3e0;font-weight:800">Tổng</th></tr></thead><tbody>';
+
+  names.forEach(name => {
+    const total = days.reduce((s, d) => s + (data[name][d] || 0), 0);
+    html += '<tr><td>' + esc(name) + '</td>';
+    days.forEach(d => {
+      const v = data[name][d] || 0;
+      html += '<td class="num">' + (v ? numFmt(v) : '—') + '</td>';
+    });
+    html += '<td class="num highlight">' + numFmt(total) + '</td></tr>';
+  });
+
+  // Footer totals
+  html += '<tr style="background:#f0f4ff;font-weight:800"><td>TỔNG</td>';
+  let grandTotal = 0;
+  days.forEach(d => {
+    const daySum = names.reduce((s, n) => s + (data[n][d] || 0), 0);
+    grandTotal += daySum;
+    html += '<td class="num">' + numFmt(daySum) + '</td>';
+  });
+  html += '<td class="num highlight">' + numFmt(grandTotal) + '</td></tr>';
+  html += '</tbody>';
+  el.innerHTML = html;
+}
+
+function renderRawTable(tableId, sheetData) {
+  const el = document.getElementById(tableId);
+  if (!el || !sheetData || !sheetData.headers) return;
+  let html = '<thead><tr>';
+  sheetData.headers.forEach(h => { html += '<th>' + esc(h) + '</th>'; });
+  html += '</tr></thead><tbody>';
+  (sheetData.rows || []).slice(-50).forEach(row => {
+    html += '<tr>';
+    row.forEach(cell => { html += '<td>' + esc(String(cell)) + '</td>'; });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  el.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ANALYSIS GENERATOR
+// ═══════════════════════════════════════════════════════════
+function generateAnalysis(data, cols, dayField, valueField, days, sectionKey) {
+  const items = [];
+  if (!data.length) return ['Không có dữ liệu để phân tích.'];
+
+  const dailyTotals = getDailyTotals(data, dayField, valueField);
+  const dayValues = days.map(d => dailyTotals[d] || 0);
+
+  // Trend
+  if (dayValues.length >= 2) {
+    const first = dayValues[0];
+    const last = dayValues[dayValues.length - 1];
+    const chg = first ? ((last - first) / Math.abs(first) * 100).toFixed(1) : 0;
+    const trend = last > first ? 'tăng' : last < first ? 'giảm' : 'ổn định';
+    items.push('Xu hướng trong tuần: <b>' + trend + ' ' + Math.abs(chg) + '%</b> (từ ' + numFmt(first) + ' → ' + numFmt(last) + ')');
+  }
+
+  // Peak day
+  if (dayValues.length) {
+    const maxVal = Math.max(...dayValues);
+    const maxDay = days[dayValues.indexOf(maxVal)];
+    const minVal = Math.min(...dayValues);
+    const minDay = days[dayValues.indexOf(minVal)];
+    items.push('Ngày cao nhất: <b>Ngày ' + maxDay + '</b> (' + numFmt(maxVal) + ') — Ngày thấp nhất: <b>Ngày ' + minDay + '</b> (' + numFmt(minVal) + ')');
+  }
+
+  // Average
+  if (dayValues.length) {
+    const avg = dayValues.reduce((a, b) => a + b, 0) / dayValues.length;
+    items.push('Trung bình ngày: <b>' + numFmt(Math.round(avg)) + '</b>');
+  }
+
+  // Top AM
+  if (cols.am) {
+    const amTotals = aggregateByField(data, cols.am, valueField);
+    const sorted = Object.entries(amTotals).sort((a, b) => b[1] - a[1]);
+    if (sorted.length) {
+      const top3 = sorted.slice(0, 3).map(([n, v]) => n + ' (' + numFmt(v) + ')').join(', ');
+      items.push('Top AM: ' + top3);
+    }
+  }
+
+  // Top Bưu cục
+  if (cols.bc) {
+    const bcTotals = aggregateByField(data, cols.bc, valueField);
+    const sorted = Object.entries(bcTotals).sort((a, b) => b[1] - a[1]);
+    if (sorted.length) {
+      const top3 = sorted.slice(0, 3).map(([n, v]) => n + ' (' + numFmt(v) + ')').join(', ');
+      items.push('Top Bưu cục: ' + top3);
+    }
+  }
+
+  return items.length ? items : ['Dữ liệu không đủ để phân tích chi tiết.'];
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TELEGRAM
+// ═══════════════════════════════════════════════════════════
+function openTelegramModal() {
+  const text = buildTelegramText();
+  document.getElementById('telegram-text').value = text;
+  document.getElementById('telegram-modal').classList.add('show');
+}
+
+function closeTelegramModal() {
+  document.getElementById('telegram-modal').classList.remove('show');
+}
+
+function buildTelegramText() {
+  const now = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+  let msg = '📊 <b>BÁO CÁO TUẦN — VÙNG TNT</b>\n';
+  msg += '⏰ ' + now + '\n\n';
+
+  const kpiMap = [
+    { id: 'kpi-backlog', label: '📦 Backlog' },
+    { id: 'kpi-aging', label: '⏰ Aging' },
+    { id: 'kpi-trahang', label: '↩️ Trả Hàng' },
+    { id: 'kpi-qrcod', label: '💰 QR COD' },
+  ];
+
+  kpiMap.forEach(k => {
+    const val = document.getElementById(k.id).textContent;
+    msg += k.label + ': <b>' + val + '</b>\n';
+  });
+
+  msg += '\n📝 <b>Nhận xét:</b>\n';
+  const analysisList = document.getElementById('analysis-overview-list');
+  if (analysisList) {
+    analysisList.querySelectorAll('li').forEach(li => {
+      msg += '• ' + li.textContent.trim() + '\n';
+    });
+  }
+
+  return msg;
+}
+
+async function sendTelegram() {
+  const text = document.getElementById('telegram-text').value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('btn-send-tg');
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang gửi...';
+
+  const cfg = getConfig();
+
+  try {
+    // Try via GAS first
+    if (cfg.GAS_URL) {
+      const res = await fetch(cfg.GAS_URL + '?action=telegram&text=' + encodeURIComponent(text));
+      const json = await res.json();
+      if (json.success) {
+        alert('✅ Đã gửi thành công qua Telegram!');
+        closeTelegramModal();
+        btn.disabled = false;
+        btn.textContent = '📨 Gửi ngay';
+        return;
+      }
+    }
+
+    // Fallback: direct Telegram API
+    if (cfg.TG_BOT_TOKEN && cfg.TG_CHAT_ID) {
+      const res = await fetch('https://api.telegram.org/bot' + cfg.TG_BOT_TOKEN + '/sendMessage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: cfg.TG_CHAT_ID, text: text, parse_mode: 'HTML' }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        alert('✅ Đã gửi thành công qua Telegram!');
+        closeTelegramModal();
+      } else {
+        alert('❌ Lỗi: ' + (json.description || 'Unknown'));
+      }
+    } else {
+      alert('❌ Chưa cấu hình Telegram Bot Token / Chat ID');
+    }
+  } catch (err) {
+    alert('❌ Lỗi gửi: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📨 Gửi ngay';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  EXPORT
+// ═══════════════════════════════════════════════════════════
+function exportReport() {
+  if (!rawData) { alert('Chưa có dữ liệu — bấm Cập nhật trước.'); return; }
+  const blob = new Blob([JSON.stringify(rawData, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'BaoCaoW_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════════════
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
